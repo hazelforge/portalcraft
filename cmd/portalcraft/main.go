@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log"
@@ -22,6 +24,13 @@ func main() {
 	fmt.Println("portalcraft 0.0.1")
 
 	if len(os.Args) > 1 {
+		if os.Args[1] == "advert" {
+			motd := os.Args[2]
+
+			ctx := context.Background()
+			advertizeLanWorld(ctx, motd, 25565)
+			return
+		}
 		if os.Args[1] == "scan" {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -29,13 +38,24 @@ func main() {
 			term := make(chan os.Signal)
 			signal.Notify(term, os.Interrupt)
 
-			go scanForMinecraftLanWorlds(ctx)
+			serverInfoC := scanForMinecraftLanWorlds(ctx)
 
-			select {
-			case <-ctx.Done():
-				return
-			case <-term:
-				return
+			received := make(map[string]struct{})
+
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-term:
+					return
+				case info := <-serverInfoC:
+					msg := fmt.Sprintf("Motd: %q Port: %d Addr: %s Iface: %s", info.Motd, info.Port, info.Addr.String(), info.iface.Name)
+					hsh := base64.StdEncoding.EncodeToString(md5.New().Sum([]byte(msg)))
+					if _, ok := received[hsh]; !ok {
+						fmt.Println(msg)
+						received[hsh] = struct{}{}
+					}
+				}
 			}
 		}
 
@@ -46,11 +66,43 @@ func main() {
 	portServer(uint16(12345))
 }
 
-func scanForMinecraftLanWorlds(ctx context.Context) {
+func advertizeLanWorld(ctx context.Context, motd string, port uint16) {
+	msg := []byte(fmt.Sprintf("[MOTD]%s[/MOTD][AD]%d[/AD]", motd, port))
+
+	group, err := net.ResolveUDPAddr("udp4", "224.0.2.60:4445")
+	if err != nil {
+		panic(err)
+	}
+
+	conn, err := net.DialUDP("udp4", nil, group)
+	if err != nil {
+		slog.Error("failed to dial udp broadcast addr", "err", err)
+		return
+	}
+
+	defer conn.Close()
+
+	ticker := time.NewTicker(2000 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			_, err := conn.Write(msg)
+			if err != nil {
+				slog.Error("failed to write to broadcast", "err", err)
+			}
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func scanForMinecraftLanWorlds(ctx context.Context) chan ServerInfo {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		slog.Error("failed to get interfaces", "err", err)
-		return
+		return nil
 	}
 
 	serverInfoChan := make(chan ServerInfo)
@@ -64,15 +116,7 @@ func scanForMinecraftLanWorlds(ctx context.Context) {
 		go handleUdpScan(ctx, conn, serverInfoChan, i)
 	}
 
-	for {
-		select {
-		case info := <-serverInfoChan:
-			fmt.Printf("Motd: %q\nPort: %d\nInterface: %s\n", info.Motd, info.Port, info.iface.Name)
-		case <-ctx.Done():
-			close(serverInfoChan)
-			return
-		}
-	}
+	return serverInfoChan
 }
 
 type ServerInfo struct {
