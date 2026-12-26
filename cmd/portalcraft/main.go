@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"log/slog"
 	"net"
+	"net/netip"
 	"os"
+	"os/signal"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -18,11 +22,120 @@ func main() {
 	fmt.Println("portalcraft 0.0.1")
 
 	if len(os.Args) > 1 {
+		if os.Args[1] == "scan" {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			term := make(chan os.Signal)
+			signal.Notify(term, os.Interrupt)
+
+			go scanForMinecraftLanWorlds(ctx)
+
+			select {
+			case <-ctx.Done():
+				return
+			case <-term:
+				return
+			}
+		}
+
 		portForwardClient(uint16(12345), uint16(12345))
 		return
 	}
 
 	portServer(uint16(12345))
+}
+
+func scanForMinecraftLanWorlds(ctx context.Context) {
+	interfaces, err := net.Interfaces()
+	if err != nil {
+		slog.Error("failed to get interfaces", "err", err)
+		return
+	}
+
+	serverInfoChan := make(chan ServerInfo)
+	for _, i := range interfaces {
+		conn, err := net.ListenMulticastUDP("udp4", &i, net.UDPAddrFromAddrPort(netip.MustParseAddrPort("224.0.2.60:4445")))
+		if err != nil {
+			slog.Error("failed to listen for broadcast on interface", "name", i.Name, "err", err)
+			continue
+		}
+
+		go handleUdpScan(ctx, conn, serverInfoChan, i)
+	}
+
+	for {
+		select {
+		case info := <-serverInfoChan:
+			fmt.Printf("Motd: %q\nPort: %d\nInterface: %s\n", info.Motd, info.Port, info.iface.Name)
+		case <-ctx.Done():
+			close(serverInfoChan)
+			return
+		}
+	}
+}
+
+type ServerInfo struct {
+	Port  uint16
+	Addr  net.Addr
+	Motd  string
+	iface net.Interface
+}
+
+// maxBroadcastSize is far larger than any real LAN announcement. Longer
+// datagrams are truncated or rejected by the OS, so they can't grow memory.
+const maxBroadcastSize = 2048
+
+var broadcastPattern = regexp.MustCompile(`(?s)\[MOTD\](.*?)\[/MOTD\]\[AD\](\d{1,5})\[/AD\]`)
+
+func parseBroadcast(packet []byte) (motd string, port uint16, ok bool) {
+	m := broadcastPattern.FindSubmatch(packet)
+	if m == nil {
+		return "", 0, false
+	}
+
+	p, err := strconv.ParseUint(string(m[2]), 10, 16)
+	if err != nil || p == 0 {
+		return "", 0, false
+	}
+
+	return string(m[1]), uint16(p), true
+}
+
+func handleUdpScan(ctx context.Context, conn *net.UDPConn, out chan<- ServerInfo, iface net.Interface) {
+	defer conn.Close()
+
+	// Each announcement is one datagram, so nothing is kept between reads.
+	buf := make([]byte, maxBroadcastSize)
+	for ctx.Err() == nil {
+		if err := conn.SetReadDeadline(time.Now().Add(time.Second * 5)); err != nil {
+			slog.Error("failed to set conn read deadline", "err", err)
+			return
+		}
+
+		n, addr, err := conn.ReadFrom(buf)
+		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+
+			if !errors.Is(err, os.ErrDeadlineExceeded) {
+				slog.Error("failed to receive udp message", "err", err, "addr", addr)
+			}
+			continue
+		}
+
+		motd, port, ok := parseBroadcast(buf[:n])
+		if !ok {
+			continue
+		}
+
+		select {
+		case out <- ServerInfo{Port: port, Addr: addr, Motd: motd, iface: iface}:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 func portForwardClient(localPort, remotePort uint16) {
