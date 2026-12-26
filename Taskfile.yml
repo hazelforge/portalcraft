@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+tasks:
+  default:
+    desc: Print a greeting message
+    cmds:
+      - echo "{{.GREETING}}"
+    silent: true
+
+  build-linux-arm64:
+    desc: build for linux arm64
+    cmds:
+      - GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o build/portalcraft-linux-arm64 ./cmd/portalcraft/
+
+  build-windows-amd64:
+    desc: build for windows 64bit
+    cmds:
+      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o build/portalcraft-windows-amd64 ./cmd/portalcraft/
+
+  build-linux-amd64:
+    desc: build for linux amd64
+    cmds:
+      - GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o build/portalcraft-linux-amd64 ./cmd/portalcraft/
+    
+  build-macos-arm64:
+    desc: build for macos apple silicon
+    cmds:
+      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -o build/portalcraft-macos-arm64 ./cmd/portalcraft/
+
+  build-all:
+    cmds:
+      - task: build-linux-arm64
+      - task: build-linux-amd64
+      - task: build-windows-amd64
+      - task: build-macos-arm64
+
+  build:
+    cmds:
+      - CGO_ENABLED=0 go build ./cmd/portalcraft/
+
