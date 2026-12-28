@@ -17,7 +17,7 @@ tasks:
   build-windows-amd64:
     desc: build for windows 64bit
     cmds:
-      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o build/portalcraft-windows-amd64 ./cmd/portalcraft/
+      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o build/portalcraft-windows-amd64.exe ./cmd/portalcraft/
 
   build-linux-amd64:
     desc: build for linux amd64
