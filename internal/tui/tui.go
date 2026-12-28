@@ -15,10 +15,10 @@ type page uint8
 const (
 	pageMenu            page = iota // done
 	pageConnectWithCode             // done
-	pageHostCustomPort
-	pageHostMinecraftLanWorld
-	pageHostingPort
-	pageConnectedAsClient // done
+	pageEnterCustomPort
+	pageHostMinecraftLanWorld // done
+	pageHostingPort           // done
+	pageConnectedAsClient     // done
 )
 
 type model struct {
@@ -90,8 +90,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateConnectWithCodePage(msg)
 	case pageConnectedAsClient:
 		return m.updateConnectedAsClientPage(msg)
-	case pageHostMinecraftLanWorld:
-		return m.updateHostMinecraftLanWorldPage(msg)
+	case pageHostMinecraftLanWorld, pageHostingPort:
+		return m.updateHostServerPage(msg)
+	case pageEnterCustomPort:
+		return m.updateEnterCustomPortPage(msg)
 	}
 
 	return m, nil
@@ -107,6 +109,10 @@ func (m model) View() tea.View {
 		return m.viewConnectedAsClient()
 	case pageHostMinecraftLanWorld:
 		return m.viewHostMinecraftLanWorldPage()
+	case pageHostingPort:
+		return m.viewHostingPortPage()
+	case pageEnterCustomPort:
+		return m.viewEnterCustomPortPage()
 	}
 
 	return tea.NewView("")

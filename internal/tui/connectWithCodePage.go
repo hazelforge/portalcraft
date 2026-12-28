@@ -28,7 +28,10 @@ func (m model) updateConnectWithCodePage(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			m.page = pageConnectedAsClient
-			m.textInput.Blur()
+			m.serverInfo = vpn.ServerInfo{
+				ConnectInfo: info,
+				Server:      nil,
+			}
 
 			var cl vpn.ClientPortForward
 			// need to parse port from addr...
@@ -50,6 +53,7 @@ func (m model) updateConnectWithCodePage(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			cl.Motd = info.Motd
 			m.clientInfo = cl
+			m.textInput.Blur()
 			m.textInput, _ = m.textInput.Update(msg)
 			m.error = ""
 			return m, m.pingServerCmd(0)

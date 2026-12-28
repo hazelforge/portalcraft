@@ -33,7 +33,11 @@ func (m model) pingServerCmd(sleep time.Duration) func() tea.Msg {
 func (m model) viewConnectedAsClient() tea.View {
 	sb := strings.Builder{}
 
-	sb.WriteString(fmt.Sprintf("Connected to minecraft world: %q\nJoin at %s\n\n", m.clientInfo.Motd, m.clientInfo.Addr.String()))
+	if m.clientInfo.Motd != "custom port" {
+		sb.WriteString(fmt.Sprintf("Connected to minecraft world: %q\nJoin at %s\n\n", m.clientInfo.Motd, m.clientInfo.Addr.String()))
+	} else {
+		sb.WriteString(fmt.Sprintf("Connected to custom port %d\nConnect at %s\n\n", m.serverInfo.ConnectInfo.Port, m.clientInfo.Addr.String()))
+	}
 
 	sb.WriteString(m.connectionStats)
 

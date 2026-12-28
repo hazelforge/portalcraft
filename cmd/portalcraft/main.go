@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 	"git.int32.dev/hazel/portalcraft/internal/mc"
@@ -51,7 +52,25 @@ func main() {
 			}
 
 		} else if os.Args[1] == "server" {
-			vpn.PortServer(uint16(12345), "fake world")
+			var err error
+			var port uint64 = 12345
+			if len(os.Args) > 2 {
+				port, err = strconv.ParseUint(os.Args[2], 10, 16)
+				if err != nil {
+					slog.Error("invalid port", "err", err)
+					os.Exit(1)
+				}
+			}
+
+			info, err := vpn.PortServer(uint16(port), "fake world")
+			if err != nil {
+				slog.Error("failed to host server", "err", err)
+				os.Exit(1)
+			}
+
+			fmt.Println("Join with code: ", info.ConnectInfo.EncodeToString())
+
+			return
 		} else {
 			tcAddr, err := vpn.ValidateAddr(os.Args[1])
 			if err != nil {

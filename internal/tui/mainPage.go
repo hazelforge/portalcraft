@@ -52,8 +52,12 @@ func (m model) updateMainPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.textInput.SetVirtualCursor(false)
 				return m, textinput.Blink
 			case 1:
-				m.page = pageHostCustomPort
-				return m, nil
+				m.page = pageEnterCustomPort
+				m.textInput.Placeholder = "custom port"
+				m.textInput.Reset()
+				m.textInput.Focus()
+				m.textInput.SetVirtualCursor(false)
+				return m, textinput.Blink
 			default:
 				m.page = pageHostMinecraftLanWorld
 				world := m.scanData.lanWorlds[m.cursor-2]

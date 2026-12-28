@@ -36,7 +36,7 @@ func (m model) clientStatusCmd() tea.Msg {
 	return serverStatusMessage(statusLines)
 }
 
-func (m model) updateHostMinecraftLanWorldPage(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m model) updateHostServerPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -52,17 +52,29 @@ func (m model) updateHostMinecraftLanWorldPage(msg tea.Msg) (tea.Model, tea.Cmd)
 	return m, nil
 }
 
-func (m model) viewHostMinecraftLanWorldPage() tea.View {
-	sb := strings.Builder{}
-
-	sb.WriteString("Hosting minecraft lan world\n\n")
-
+func (m model) renderServerInfoPage(sb *strings.Builder) {
 	sb.WriteString("Connect with code:\n")
 	sb.WriteString(lipgloss.Wrap(m.serverInfo.ConnectInfo.EncodeToString(), m.width, ""))
 	sb.WriteString("\n(Press 'c' to copy code. May not work in all terminals.)\n\n")
 
 	sb.WriteString("Connected Clients:\n")
 	sb.WriteString(m.connectionStats)
+}
+
+func (m model) viewHostingPortPage() tea.View {
+	sb := strings.Builder{}
+	sb.WriteString(fmt.Sprintf("Hosting port server for port %d\n\n", m.serverInfo.ConnectInfo.Port))
+
+	m.renderServerInfoPage(&sb)
+	return tea.NewView(sb.String())
+}
+
+func (m model) viewHostMinecraftLanWorldPage() tea.View {
+	sb := strings.Builder{}
+
+	sb.WriteString(fmt.Sprintf("Hosting minecraft lan world %q \n\n", m.serverInfo.ConnectInfo.Motd))
+
+	m.renderServerInfoPage(&sb)
 
 	return tea.NewView(sb.String())
 }
