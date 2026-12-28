@@ -27,7 +27,7 @@ func main() {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 
-			term := make(chan os.Signal)
+			term := make(chan os.Signal, 1)
 			signal.Notify(term, os.Interrupt)
 
 			serverInfoC := mc.ScanForMinecraftLanWorlds(ctx)
