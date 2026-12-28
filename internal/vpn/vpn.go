@@ -85,7 +85,7 @@ func PortForwardClient(addr tailcat.Addr, localPort, remotePort uint16) (ClientP
 	cl := tailcat.NewClient(addr)
 	cl.Logf = logDebug
 
-	l, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", localPort))
+	l, err := net.Listen("tcp4", fmt.Sprintf("0.0.0.0:%d", localPort))
 	if err != nil {
 		slog.Error("failed to open port", "port", localPort, "err", err)
 		return ClientPortForward{}, err

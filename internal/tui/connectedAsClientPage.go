@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -34,7 +35,13 @@ func (m model) viewConnectedAsClient() tea.View {
 	sb := strings.Builder{}
 
 	if m.clientInfo.Motd != "custom port" {
-		sb.WriteString(fmt.Sprintf("Connected to minecraft world: %q\nJoin at %s\n\n", m.clientInfo.Motd, m.clientInfo.Addr.String()))
+		addrString := m.clientInfo.Addr.String()
+		addr, ok := m.clientInfo.Addr.(*net.TCPAddr)
+		if ok {
+			addrString = fmt.Sprintf("127.0.0.1:%d", addr.Port)
+		}
+
+		sb.WriteString(fmt.Sprintf("Connected to minecraft world: %q\nJoin at %s\n\n", m.clientInfo.Motd, addrString))
 	} else {
 		sb.WriteString(fmt.Sprintf("Connected to custom port %d\nConnect at %s\n\n", m.serverInfo.ConnectInfo.Port, m.clientInfo.Addr.String()))
 	}

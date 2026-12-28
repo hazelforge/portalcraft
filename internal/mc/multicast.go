@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strconv"
 	"time"
+
+	"golang.org/x/net/ipv4"
 )
 
 type ServerInfo struct {
@@ -65,6 +67,11 @@ func ScanForMinecraftLanWorlds(ctx context.Context) chan ServerInfo {
 		if err != nil {
 			slog.Error("failed to listen for broadcast on interface", "name", i.Name, "err", err)
 			continue
+		}
+
+		// ListenMulticastUDP disables loopback, which hides local worlds on Windows.
+		if err := ipv4.NewPacketConn(conn).SetMulticastLoopback(true); err != nil {
+			slog.Warn("failed to enable multicast loopback", "name", i.Name, "err", err)
 		}
 
 		go handleUdpScan(ctx, conn, serverInfoChan, i)
