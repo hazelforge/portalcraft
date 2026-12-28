@@ -156,16 +156,6 @@ func PortServer(allowedPort uint16, motd string) (ServerInfo, error) {
 		Tcaddr: s.TailcatAddr(),
 	}
 
-	// go func() {
-	// 	for {
-	// 		time.Sleep(5 * time.Second)
-	// 		peers := s.Status().Peer
-	// 		for _, p := range peers {
-	// 			fmt.Printf("relay: %s, direct: %s\n", p.Relay, p.CurAddr)
-	// 		}
-	// 	}
-	// }()
-
 	return ServerInfo{
 		ConnectInfo: info,
 		Server:      s,
