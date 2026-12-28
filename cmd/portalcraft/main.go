@@ -51,7 +51,7 @@ func main() {
 			}
 
 		} else if os.Args[1] == "server" {
-			vpn.PortServer(uint16(12345))
+			vpn.PortServer(uint16(12345), "fake world")
 		} else {
 			tcAddr, err := vpn.ValidateAddr(os.Args[1])
 			if err != nil {

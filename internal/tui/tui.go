@@ -13,12 +13,12 @@ import (
 type page uint8
 
 const (
-	pageMenu page = iota
-	pageConnectWithCode
+	pageMenu            page = iota // done
+	pageConnectWithCode             // done
 	pageHostCustomPort
 	pageHostMinecraftLanWorld
 	pageHostingPort
-	pageConnectedAsClient
+	pageConnectedAsClient // done
 )
 
 type model struct {
@@ -27,15 +27,19 @@ type model struct {
 
 	error string
 
-	scanData      scanData
-	selectedWorld mc.ServerInfo
-	spinner       spinner.Model
+	scanData scanData
+	spinner  spinner.Model
 
 	textInput textinput.Model
 
 	clientInfo vpn.ClientPortForward
 
+	serverInfo vpn.ServerInfo
+
 	connectionStats string
+
+	width  int
+	height int
 }
 
 func InitialModel() model {
@@ -74,6 +78,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return m, tea.Quit
 		}
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
 	}
 
 	switch m.page {
@@ -83,6 +90,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateConnectWithCodePage(msg)
 	case pageConnectedAsClient:
 		return m.updateConnectedAsClientPage(msg)
+	case pageHostMinecraftLanWorld:
+		return m.updateHostMinecraftLanWorldPage(msg)
 	}
 
 	return m, nil
@@ -96,6 +105,8 @@ func (m model) View() tea.View {
 		return m.connectWithCodeView()
 	case pageConnectedAsClient:
 		return m.viewConnectedAsClient()
+	case pageHostMinecraftLanWorld:
+		return m.viewHostMinecraftLanWorldPage()
 	}
 
 	return tea.NewView("")

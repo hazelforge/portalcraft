@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"git.int32.dev/hazel/portalcraft/internal/mc"
+	"git.int32.dev/hazel/portalcraft/internal/vpn"
 )
 
 type scanData struct {
@@ -55,8 +56,19 @@ func (m model) updateMainPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			default:
 				m.page = pageHostMinecraftLanWorld
-				m.selectedWorld = m.scanData.lanWorlds[m.cursor-2]
-				return m, nil
+				world := m.scanData.lanWorlds[m.cursor-2]
+
+				serverInfo, err := vpn.PortServer(world.Port, world.Motd)
+				if err != nil {
+					m.error = fmt.Sprintf("error starting port server: %s", err)
+					return m, nil
+				}
+
+				m.page = pageHostMinecraftLanWorld
+				m.error = ""
+				m.serverInfo = serverInfo
+
+				return m, m.clientStatusCmd
 			}
 
 		}

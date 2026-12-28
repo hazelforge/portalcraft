@@ -1,12 +1,16 @@
 package tui
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net"
 	"strings"
 	"syscall"
 
 	tea "charm.land/bubbletea/v2"
+	"git.int32.dev/hazel/portalcraft/internal/mc"
 	"git.int32.dev/hazel/portalcraft/internal/vpn"
 )
 
@@ -16,7 +20,7 @@ func (m model) updateConnectWithCodePage(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "enter":
 			// parse addr into parts: tcaddr, port, motd?
-			info, err := vpn.ParseConnString(m.textInput.Value())
+			info, err := vpn.ParseConnString(strings.ReplaceAll(m.textInput.Value(), " ", ""))
 			if err != nil {
 				// show err?
 				m.error = fmt.Sprintf("error validating address: %s", err)
@@ -36,6 +40,12 @@ func (m model) updateConnectWithCodePage(msg tea.Msg) (tea.Model, tea.Cmd) {
 						panic(err)
 					}
 				}
+			}
+
+			ip, ok := cl.Addr.(*net.TCPAddr)
+			if ok {
+				slog.Info("got valid ip", "ip", ip, "port", ip.Port)
+				go mc.AdvertizeLanWorld(context.Background(), info.Motd, uint16(ip.Port))
 			}
 
 			cl.Motd = info.Motd

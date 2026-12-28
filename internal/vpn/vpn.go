@@ -6,12 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/tailscale/tailcat"
 	"tailscale.com/wgengine/filter"
@@ -21,6 +19,11 @@ type ConnectInfo struct {
 	Port   uint16
 	Motd   string
 	Tcaddr tailcat.Addr
+}
+
+type ServerInfo struct {
+	ConnectInfo ConnectInfo
+	Server      *tailcat.Server
 }
 
 func (ci ConnectInfo) EncodeToString() string {
@@ -115,7 +118,7 @@ func PortForwardClient(addr tailcat.Addr, localPort, remotePort uint16) (ClientP
 	}, nil
 }
 
-func PortServer(allowedPort uint16) {
+func PortServer(allowedPort uint16, motd string) (ServerInfo, error) {
 	s := &tailcat.Server{
 		ServedTCPPorts: []filter.PortRange{
 			filter.PortRange{
@@ -144,28 +147,29 @@ func PortServer(allowedPort uint16) {
 	}
 
 	if err := s.Start(); err != nil {
-		log.Fatal(err)
+		return ServerInfo{}, fmt.Errorf("failed to start server: %w", err)
 	}
 
 	info := ConnectInfo{
-		Motd:   "hehe this is fake",
-		Port:   12345,
+		Motd:   motd,
+		Port:   allowedPort,
 		Tcaddr: s.TailcatAddr(),
 	}
 
-	fmt.Println(info.EncodeToString())
+	// go func() {
+	// 	for {
+	// 		time.Sleep(5 * time.Second)
+	// 		peers := s.Status().Peer
+	// 		for _, p := range peers {
+	// 			fmt.Printf("relay: %s, direct: %s\n", p.Relay, p.CurAddr)
+	// 		}
+	// 	}
+	// }()
 
-	go func() {
-		for {
-			time.Sleep(5 * time.Second)
-			peers := s.Status().Peer
-			for _, p := range peers {
-				fmt.Printf("relay: %s, direct: %s\n", p.Relay, p.CurAddr)
-			}
-		}
-	}()
-
-	select {}
+	return ServerInfo{
+		ConnectInfo: info,
+		Server:      s,
+	}, nil
 }
 
 func logDebug(format string, args ...any) {
