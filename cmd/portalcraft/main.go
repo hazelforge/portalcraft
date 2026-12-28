@@ -5,17 +5,14 @@ import (
 	"crypto/md5"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"log/slog"
-	"net"
 	"os"
 	"os/signal"
-	"strconv"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/tailscale/tailcat"
-	"tailscale.com/wgengine/filter"
+	"git.int32.dev/hazel/portalcraft/internal/mc"
+	"git.int32.dev/hazel/portalcraft/internal/tui"
+	"git.int32.dev/hazel/portalcraft/internal/vpn"
 )
 
 func main() {
@@ -24,7 +21,7 @@ func main() {
 			motd := os.Args[2]
 
 			ctx := context.Background()
-			advertizeLanWorld(ctx, motd, 25565)
+			mc.AdvertizeLanWorld(ctx, motd, 25565)
 			return
 		} else if os.Args[1] == "scan" {
 			ctx, cancel := context.WithCancel(context.Background())
@@ -33,7 +30,7 @@ func main() {
 			term := make(chan os.Signal)
 			signal.Notify(term, os.Interrupt)
 
-			serverInfoC := scanForMinecraftLanWorlds(ctx)
+			serverInfoC := mc.ScanForMinecraftLanWorlds(ctx)
 
 			received := make(map[string]struct{})
 
@@ -44,7 +41,7 @@ func main() {
 				case <-term:
 					return
 				case info := <-serverInfoC:
-					msg := fmt.Sprintf("Motd: %q Port: %d Addr: %s Iface: %s", info.Motd, info.Port, info.Addr.String(), info.iface.Name)
+					msg := fmt.Sprintf("Motd: %q Port: %d Addr: %s Iface: %s", info.Motd, info.Port, info.Addr.String(), info.Iface.Name)
 					hsh := base64.StdEncoding.EncodeToString(md5.New().Sum([]byte(msg)))
 					if _, ok := received[hsh]; !ok {
 						fmt.Println(msg)
@@ -54,111 +51,35 @@ func main() {
 			}
 
 		} else if os.Args[1] == "server" {
-			portServer(uint16(12345))
+			vpn.PortServer(uint16(12345))
 		} else {
-			portForwardClient(uint16(12345), uint16(12345))
-			return
+			tcAddr, err := vpn.ValidateAddr(os.Args[1])
+			if err != nil {
+				slog.Error("failed to validate tailcat addr", "err", err)
+				os.Exit(1)
+			}
+
+			vpn.PortForwardClient(tcAddr, uint16(12345), uint16(12345))
+			select {}
 		}
 	} else {
-		p := tea.NewProgram(initialModel())
+		// log to a file so output doesn't corrupt the TUI
+		f, err := os.OpenFile("portalcraft.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "failed to open log file:", err)
+			os.Exit(1)
+		}
+		defer f.Close()
+
+		slog.SetDefault(slog.New(slog.NewTextHandler(f, &slog.HandlerOptions{
+			Level: slog.LevelInfo,
+		})))
+
+		p := tea.NewProgram(tui.InitialModel())
 		if _, err := p.Run(); err != nil {
-			slog.Error("failed to run tea program", "err", err)
+			// the TUI has exited, so the terminal is safe to write to
+			fmt.Fprintln(os.Stderr, "failed to run tea program:", err)
 			os.Exit(1)
 		}
 	}
-}
-
-func portForwardClient(localPort, remotePort uint16) {
-	cl := tailcat.NewClient(tailcat.Addr(os.Args[1]))
-	cl.Logf = logDebug
-	defer cl.Close()
-
-	l, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", localPort))
-	if err != nil {
-		slog.Error("failed to open port", "port", localPort, "err", err)
-		return
-	}
-
-	go func() {
-		for {
-			time.Sleep(5 * time.Second)
-			ping, err := cl.DiscoPing(context.Background())
-			if err != nil {
-				slog.Error("failed to ping", "err", err)
-				continue
-			}
-
-			fmt.Printf("%+v\n", ping)
-		}
-	}()
-
-	for {
-		c2, err := l.Accept()
-		if err != nil {
-			slog.Error("error accepting client on local poert", "port", localPort, "err", err)
-			return
-		}
-
-		go func() {
-			c, err := cl.DialTCPPort(context.Background(), remotePort)
-			if err != nil {
-				slog.Error("failed to dial through tailcat", "err", err)
-				c2.Close()
-				return
-			}
-
-			tailcat.ProxyConns(c, c2)
-		}()
-	}
-}
-
-func portServer(allowedPort uint16) {
-	s := &tailcat.Server{
-		ServedTCPPorts: []filter.PortRange{
-			filter.PortRange{
-				First: allowedPort,
-				Last:  allowedPort,
-			},
-		},
-		OnTCP: func(port uint16) (handler func(net.Conn)) {
-			return func(conn net.Conn) {
-				if port != allowedPort {
-					conn.Close()
-				}
-
-				defer conn.Close()
-
-				c2, err := net.Dial("tcp4", "127.0.0.1:"+strconv.FormatUint(uint64(port), 10))
-				if err != nil {
-					slog.Error("error connecting to localhost", "port", port, "err", err)
-					return
-				}
-
-				tailcat.ProxyConns(conn, c2)
-			}
-		},
-		Logf: logDebug,
-	}
-
-	if err := s.Start(); err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Println(s.TailcatAddr())
-
-	go func() {
-		for {
-			time.Sleep(5 * time.Second)
-			peers := s.Status().Peer
-			for _, p := range peers {
-				fmt.Printf("relay: %s, direct: %s\n", p.Relay, p.CurAddr)
-			}
-		}
-	}()
-
-	select {}
-}
-
-func logDebug(format string, args ...any) {
-	slog.Debug(fmt.Sprintf(format, args...))
 }

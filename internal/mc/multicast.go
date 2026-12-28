@@ -1,4 +1,4 @@
-package main
+package mc
 
 import (
 	"context"
@@ -17,10 +17,10 @@ type ServerInfo struct {
 	Port  uint16
 	Addr  net.Addr
 	Motd  string
-	iface net.Interface
+	Iface net.Interface
 }
 
-func advertizeLanWorld(ctx context.Context, motd string, port uint16) {
+func AdvertizeLanWorld(ctx context.Context, motd string, port uint16) {
 	msg := []byte(fmt.Sprintf("[MOTD]%s[/MOTD][AD]%d[/AD]", motd, port))
 
 	group, err := net.ResolveUDPAddr("udp4", "224.0.2.60:4445")
@@ -52,7 +52,7 @@ func advertizeLanWorld(ctx context.Context, motd string, port uint16) {
 	}
 }
 
-func scanForMinecraftLanWorlds(ctx context.Context) chan ServerInfo {
+func ScanForMinecraftLanWorlds(ctx context.Context) chan ServerInfo {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		slog.Error("failed to get interfaces", "err", err)
@@ -122,7 +122,7 @@ func handleUdpScan(ctx context.Context, conn *net.UDPConn, out chan<- ServerInfo
 		}
 
 		select {
-		case out <- ServerInfo{Port: port, Addr: addr, Motd: motd, iface: iface}:
+		case out <- ServerInfo{Port: port, Addr: addr, Motd: motd, Iface: iface}:
 		case <-ctx.Done():
 			return
 		}
