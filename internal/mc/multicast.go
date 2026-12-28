@@ -30,7 +30,13 @@ func AdvertizeLanWorld(ctx context.Context, motd string, port uint16) {
 		panic(err)
 	}
 
-	conn, err := net.DialUDP("udp4", nil, group)
+	local, err := net.ResolveUDPAddr("udp4", "127.0.0.1:0")
+	if err != nil {
+		slog.Error("failed to resolve broadcast addr", "err", err)
+		panic(err)
+	}
+
+	conn, err := net.DialUDP("udp4", local, group)
 	if err != nil {
 		slog.Error("failed to dial udp broadcast addr", "err", err)
 		return

@@ -2,12 +2,10 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"strings"
-	"syscall"
 
 	tea "charm.land/bubbletea/v2"
 	"git.int32.dev/hazel/portalcraft/internal/mc"
@@ -37,11 +35,10 @@ func (m model) updateConnectWithCodePage(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// need to parse port from addr...
 			cl, err = vpn.PortForwardClient(info.Tcaddr, info.Port, info.Port)
 			if err != nil {
-				if errors.Is(err, syscall.EADDRINUSE) {
-					cl, err = vpn.PortForwardClient(info.Tcaddr, 0, info.Port)
-					if err != nil {
-						panic(err)
-					}
+				cl, err = vpn.PortForwardClient(info.Tcaddr, 0, info.Port)
+				if err != nil {
+					slog.Error("failed to open backup port", "err", err)
+					panic(err)
 				}
 			}
 
