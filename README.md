@@ -4,8 +4,7 @@ Play on a Minecraft "Open to LAN" world with friends over the internet. No port 
 
 portalcraft is a terminal app. The host picks a world and gets a share code, friends paste the code, and the world appears in their Minecraft multiplayer list as if it were on their own network. It can also share any other TCP port.
 
-<!-- SCREENSHOT: hero image. The portalcraft main menu next to a friend's Minecraft multiplayer list showing the world. -->
-> 📷 **Screenshot placeholder:** portalcraft and the shared world in Minecraft
+<img src="./screenshots/portal-server-client-mc-lan.webp" />
 
 ## Requirements
 
@@ -54,20 +53,15 @@ Move with the arrow keys (or `j` / `k`) and press `Enter` to select.
 
 1. In Minecraft, open your single-player world, press `Esc`, choose **Open to LAN**, then **Start LAN World**.
 
-   <!-- SCREENSHOT: Minecraft pause menu / Open to LAN screen, with the "Start LAN World" button visible. -->
-   > 📷 **Screenshot placeholder:** Minecraft's "Open to LAN" screen
-
 2. Start portalcraft **on the same computer**. After a few seconds your world appears under "Scanning for minecraft lan worlds".
 
 3. Select **Share Minecraft lan world "…"**.
 
-   <!-- SCREENSHOT: main menu with a detected world highlighted by the cursor. -->
-   > 📷 **Screenshot placeholder:** main menu with your world selected
+<img src="./screenshots/portalcraft-share-scanned-lan.webp" />
 
 4. Press `c` to copy the share code and send it to your friends. If your terminal doesn't support copying this way, select the code and copy it by hand.
 
-   <!-- SCREENSHOT: hosting page showing the share code, the "press c" hint, and at least one connected client. Blur the code. -->
-   > 📷 **Screenshot placeholder:** hosting page with share code and connected clients
+<img src="./screenshots/sharing-world-copy-code.webp" />
 
 Keep both Minecraft and portalcraft open while your friends play.
 
@@ -79,18 +73,13 @@ The list may also show worlds hosted by other computers on your network. Only wo
 
 2. Paste the share code and press `Enter`.
 
-   <!-- SCREENSHOT: the share code input with a code pasted in. Blur the code. -->
-   > 📷 **Screenshot placeholder:** entering the share code
-
 3. Wait for the connection status to appear. It shows the address to join, your ping, and whether the connection is direct or relayed.
 
-   <!-- SCREENSHOT: connected page showing "Join at 127.0.0.1:…", connection type, and ping. -->
-   > 📷 **Screenshot placeholder:** connected page with join address
+<img src="./screenshots/portalcraft-connected-as-client.webp" />
 
 4. In Minecraft, open **Multiplayer**. The world shows up at the bottom of the server list as a LAN world. If it doesn't, choose **Direct Connection** and enter the address portalcraft shows.
 
-   <!-- SCREENSHOT: Minecraft multiplayer screen with the LAN world listed. -->
-   > 📷 **Screenshot placeholder:** the world in Minecraft's multiplayer list
+<img src="./screenshots/connect-lan-shared-world.webp" />
 
 Keep portalcraft open while you play.
 

@@ -53,9 +53,9 @@ func (m model) updateHostServerPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) renderServerInfoPage(sb *strings.Builder) {
-	sb.WriteString("Connect with code:\n")
+	sb.WriteString("Connect with code:\n\n")
 	sb.WriteString(lipgloss.Wrap(m.serverInfo.ConnectInfo.EncodeToString(), m.width, ""))
-	sb.WriteString("\n(Press 'c' to copy code. May not work in all terminals.)\n\n")
+	sb.WriteString("\n\n(Press 'c' to copy code. May not work in all terminals.)\n\n")
 
 	sb.WriteString("Connected Clients:\n")
 	sb.WriteString(m.connectionStats)
