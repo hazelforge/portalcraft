@@ -24,7 +24,7 @@ cd portalcraft
 go build ./cmd/portalcraft/
 ```
 
-This creates `portalcraft` (`portalcraft.exe` on Windows) in the current folder.
+This creates `portalcraft` (`portalcraft.exe` on Windows) in the current folder. A plain `go build` doesn't include the third-party license texts. To include them, use `task build` (see below).
 
 ### Cross-compiling
 
@@ -120,3 +120,11 @@ To find worlds, portalcraft listens for the announcements Minecraft multicasts o
 | `c` | Copy the share code (hosting screens) |
 | `q` | Quit (except while typing in a text field) |
 | `Ctrl+C` | Quit |
+
+## License
+
+Copyright (C) 2026 hazelforge
+
+portalcraft is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed without any warranty. See the license for details.
+
+Builds made with `task` include the licenses of the third-party libraries portalcraft uses. Run `portalcraft licenses` to print them.

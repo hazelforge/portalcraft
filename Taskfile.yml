@@ -6,28 +6,55 @@ vars:
   VERSION:
     sh: |
       [ -n "$(git status --porcelain)" ] && echo "dev" || git describe --tags --exact-match 2>/dev/null ||  git rev-parse --short HEAD
+  LDFLAGS: -X 'main.Version={{.VERSION}}'
+  LICENSES_DIR: cmd/portalcraft/licenses
 
 tasks:
+  # Saves third-party license texts for the given GOOS into LICENSES_DIR, which is
+  # embedded into the binary when building with -tags embedlicenses. The tool
+  # is built for the host first so GOOS only affects dependency resolution.
+  # The project's own LICENSE is copied in by hand: go-licenses would copy the whole
+  # source tree of a GPL module, including this output directory, recursively.
+  licenses:
+    desc: generate third-party licenses for GOOS (default host) into {{.LICENSES_DIR}}
+    internal: false
+    vars:
+      TARGET_OS: '{{.GOOS | default OS}}'
+    cmds:
+      - |
+        GL="$(go tool -modfile=tools.mod -n go-licenses)"
+        GOOS={{.TARGET_OS}} "$GL" save ./cmd/portalcraft --save_path={{.LICENSES_DIR}} --force --ignore git.int32.dev/hazel/portalcraft
+        cp LICENSE {{.LICENSES_DIR}}/LICENSE
+
   build-linux-arm64:
     desc: build for linux arm64
     cmds:
-      - GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-X 'main.Version={{.VERSION}}'" -o build/portalcraft-linux-arm64 ./cmd/portalcraft/
+      - task: licenses
+        vars: {GOOS: linux}
+      - GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-linux-arm64 ./cmd/portalcraft/
 
   build-windows-amd64:
     desc: build for windows 64bit
     cmds:
-      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-X 'main.Version={{.VERSION}}'" -o build/portalcraft-windows-amd64.exe ./cmd/portalcraft/
+      - task: licenses
+        vars: {GOOS: windows}
+      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-windows-amd64.exe ./cmd/portalcraft/
 
   build-linux-amd64:
     desc: build for linux amd64
     cmds:
-      - GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-X 'main.Version={{.VERSION}}'" -o build/portalcraft-linux-amd64 ./cmd/portalcraft/
-    
+      - task: licenses
+        vars: {GOOS: linux}
+      - GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-linux-amd64 ./cmd/portalcraft/
+
   build-macos-arm64:
     desc: build for macos apple silicon
     cmds:
-      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-X 'main.Version={{.VERSION}}'" -o build/portalcraft-macos-arm64 ./cmd/portalcraft/
+      - task: licenses
+        vars: {GOOS: darwin}
+      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-macos-arm64 ./cmd/portalcraft/
 
+  # Builds run sequentially: they share one licenses directory.
   build-all:
     cmds:
       - task: build-linux-arm64
@@ -36,6 +63,7 @@ tasks:
       - task: build-macos-arm64
 
   build:
+    desc: build for the host, with licenses embedded
     cmds:
-      - CGO_ENABLED=0 go build ./cmd/portalcraft/
-
+      - task: licenses
+      - CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" ./cmd/portalcraft/

@@ -28,6 +28,8 @@ func main() {
 			return
 		} else if os.Args[1] == "version" {
 			fmt.Println("version:", Version)
+		} else if os.Args[1] == "licenses" {
+			printLicenses()
 		} else if os.Args[1] == "scan" {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
