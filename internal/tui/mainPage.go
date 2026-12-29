@@ -7,6 +7,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"git.int32.dev/hazel/portalcraft/internal/mc"
 	"git.int32.dev/hazel/portalcraft/internal/vpn"
 )
@@ -99,37 +100,41 @@ func (m model) updateMainPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+var highlightStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("4"))
+
+func renderWithCursor(sb *strings.Builder, selected bool, msg string) {
+	if selected {
+		sb.WriteString(highlightStyle.Render("> "))
+		sb.WriteString(highlightStyle.Render(msg))
+	} else {
+		sb.WriteString("  ")
+		sb.WriteString(msg)
+	}
+}
+
+var spinnerStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+
 func (m model) viewMainPage() tea.View {
 	sb := strings.Builder{}
 	sb.WriteString("Choose what action you want to take\n\n")
 
-	cursor := " "
-	if m.cursor == 0 {
-		cursor = ">"
-	}
-	sb.WriteString(fmt.Sprintf("%s Connect with code\n", cursor))
+	renderWithCursor(&sb, m.cursor == 0, "Connect with code")
+	sb.WriteString("\n")
 
-	cursor = " "
-	if m.cursor == 1 {
-		cursor = ">"
-	}
+	renderWithCursor(&sb, m.cursor == 1, "Host custom tcp port")
+	sb.WriteString("\n\n")
 
-	sb.WriteString(fmt.Sprintf("%s Host custom tcp port\n\n", cursor))
-
-	sb.WriteString(m.spinner.View())
-	sb.WriteString(" Scanning for minecraft lan worlds...\n\n")
 	for i, world := range m.scanData.lanWorlds {
-		// Is the cursor pointing at this choice?
-		cursor := " " // no cursor
-		if m.cursor-2 == i {
-			cursor = ">" // cursor!
-		}
-
-		// Render the row
-		sb.WriteString(fmt.Sprintf("%s Share Minecraft lan world %q\n", cursor, world.Motd))
+		renderWithCursor(&sb, m.cursor-2 == i, fmt.Sprintf("Share Minecraft lan world %q", world.Motd))
+		sb.WriteString("\n")
 	}
 
-	sb.WriteString("\n\npress q to quit")
+	sb.WriteString("\n")
+
+	sb.WriteString(spinnerStyle.Render(m.spinner.View()))
+	sb.WriteString(" Scanning for minecraft lan worlds...\n\n")
+
+	sb.WriteString("press q to quit\n")
 
 	return tea.NewView(sb.String())
 }

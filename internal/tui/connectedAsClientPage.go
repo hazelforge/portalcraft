@@ -73,7 +73,7 @@ func (m model) updateConnectedAsClientPage(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.connectionStats = fmt.Sprintf("connectecd to server\nConnection: %s\nPing: %dms\n\n", path, latency)
 		}
 
-		return m, m.pingServerCmd(time.Second * 5)
+		return m, m.pingServerCmd(time.Second * 10)
 	}
 
 	return m, nil

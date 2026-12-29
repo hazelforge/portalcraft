@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"regexp"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -30,7 +31,16 @@ func AdvertizeLanWorld(ctx context.Context, motd string, port uint16) {
 		panic(err)
 	}
 
-	conn, err := net.DialUDP("udp4", nil, group)
+	// Minecraft only hears the interfaces it joined the group on, and connects
+	// to the address the announcement came from. On Windows, sending from an
+	// unbound socket gave it an address it couldn't connect to, so use loopback
+	// there. On Linux, loopback announcements don't reach the default interface.
+	var local *net.UDPAddr
+	if runtime.GOOS == "windows" {
+		local = &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}
+	}
+
+	conn, err := net.DialUDP("udp4", local, group)
 	if err != nil {
 		slog.Error("failed to dial udp broadcast addr", "err", err)
 		return
