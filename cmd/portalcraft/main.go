@@ -16,6 +16,8 @@ import (
 	"git.int32.dev/hazel/portalcraft/internal/vpn"
 )
 
+var Version = "dev"
+
 func main() {
 	if len(os.Args) > 1 {
 		if os.Args[1] == "advert" {
@@ -24,6 +26,8 @@ func main() {
 			ctx := context.Background()
 			mc.AdvertizeLanWorld(ctx, motd, 25565)
 			return
+		} else if os.Args[1] == "version" {
+			fmt.Println("version:", Version)
 		} else if os.Args[1] == "scan" {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
