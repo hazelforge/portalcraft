@@ -39,6 +39,13 @@ tasks:
       - task: licenses
         vars: {GOOS: windows}
       - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-windows-amd64.exe ./cmd/portalcraft/
+  
+  build-windows-arm64:
+    desc: build for windows arm 64
+    cmds:
+      - task: licenses
+        vars: {GOOS: windows}
+      - GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-windows-arm64.exe ./cmd/portalcraft/
 
   build-linux-amd64:
     desc: build for linux amd64
@@ -54,13 +61,22 @@ tasks:
         vars: {GOOS: darwin}
       - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-macos-arm64 ./cmd/portalcraft/
 
+  build-macos-intel:
+    desc: build for macos intel
+    cmds:
+      - task: licenses
+        vars: {GOOS: darwin}
+      - GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -tags embedlicenses -ldflags="{{.LDFLAGS}}" -o build/portalcraft-macos-intel ./cmd/portalcraft/
+
   # Builds run sequentially: they share one licenses directory.
   build-all:
     cmds:
       - task: build-linux-arm64
       - task: build-linux-amd64
       - task: build-windows-amd64
+      - task: build-windows-arm64
       - task: build-macos-arm64
+      - task: build-macos-intel
 
   build:
     desc: build for the host, with licenses embedded
