@@ -11,11 +11,38 @@ portalcraft is a terminal app. The host picks a world and gets a share code, fri
 - **Minecraft: Java Edition** for both host and friends, on the same game version. Bedrock Edition is not supported for now.
 - portalcraft running on the host's computer **and** on each friend's computer.
 - An internet connection.
-- [Go](https://go.dev/dl/) 1.27.5 or newer to build from source.
+- [Go](https://go.dev/dl/) 1.27.5 or newer, only if you build from source.
 
 ## Install
 
-Build from source:
+### Download a release
+
+Download the file for your system from the [latest release](https://github.com/hazelforge/portalcraft/releases/latest):
+
+| System | File |
+| --- | --- |
+| Windows, 64-bit | `portalcraft-windows-amd64.exe` |
+| Windows, ARM64 | `portalcraft-windows-arm64.exe` |
+| Linux, x86-64 | `portalcraft-linux-amd64` |
+| Linux, ARM64 | `portalcraft-linux-arm64` |
+| macOS, Apple silicon | `portalcraft-macos-arm64` |
+| macOS, Intel | `portalcraft-macos-intel` |
+
+Rename the file to `portalcraft` (`portalcraft.exe` on Windows) so it matches the commands under [Usage](#usage).
+
+On Linux and macOS, make it executable:
+
+```sh
+chmod +x portalcraft
+```
+
+macOS may block the app the first time because it isn't notarized. If it does, and you trust the download, remove the quarantine flag:
+
+```sh
+xattr -d com.apple.quarantine portalcraft
+```
+
+### Build from source
 
 ```sh
 # First, clone the repo.
@@ -33,9 +60,11 @@ With [Task](https://taskfile.dev) installed, you can build for other platforms. 
 | Command | Target |
 | --- | --- |
 | `task build-windows-amd64` | Windows, 64-bit |
+| `task build-windows-arm64` | Windows, ARM64 |
 | `task build-linux-amd64` | Linux, x86-64 |
 | `task build-linux-arm64` | Linux, ARM64 |
 | `task build-macos-arm64` | macOS, Apple silicon |
+| `task build-macos-intel` | macOS, Intel |
 | `task build-all` | All of the above |
 
 ## Usage
